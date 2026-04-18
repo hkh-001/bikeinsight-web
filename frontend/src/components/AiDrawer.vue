@@ -1,8 +1,8 @@
 <template>
-  <aside class="drawer panel">
+  <aside class="drawer panel panel--ai">
     <div class="drawer-top">
       <div class="drawer-header">
-        <div>
+        <div class="drawer-title">
           <p class="eyebrow">AI Assistant</p>
           <h3>页面摘要与受控分析</h3>
         </div>
@@ -14,7 +14,7 @@
         </div>
       </div>
 
-      <section class="compact-card">
+      <section class="context-card">
         <div class="compact-head">
           <h4>当前页面</h4>
           <el-tag size="small" effect="plain">{{ displayPageTitle }}</el-tag>
@@ -22,41 +22,43 @@
         <p class="compact-text">{{ currentPageDescription }}</p>
       </section>
 
-      <section class="compact-card">
-        <div class="compact-head">
-          <h4>当前筛选</h4>
-          <span class="muted">{{ filterChipCount }} active</span>
-        </div>
-        <div class="chip-list compact-chip-list">
-          <span v-for="item in visibleFilterChips" :key="item" class="filter-chip">{{ item }}</span>
-          <button
-            v-if="hiddenFilterChipCount > 0"
-            type="button"
-            class="text-toggle"
-            @click="showAllFilters = !showAllFilters"
-          >
-            {{ showAllFilters ? "收起" : `+${hiddenFilterChipCount} 更多` }}
-          </button>
-        </div>
-      </section>
+      <div class="context-grid">
+        <section class="compact-card panel--subtle">
+          <div class="compact-head">
+            <h4>当前筛选</h4>
+            <span class="muted">{{ filterChipCount }} active</span>
+          </div>
+          <div class="chip-list compact-chip-list">
+            <span v-for="item in visibleFilterChips" :key="item" class="filter-chip">{{ item }}</span>
+            <button
+              v-if="hiddenFilterChipCount > 0"
+              type="button"
+              class="text-toggle"
+              @click="showAllFilters = !showAllFilters"
+            >
+              {{ showAllFilters ? "收起" : `+${hiddenFilterChipCount} 更多` }}
+            </button>
+          </div>
+        </section>
 
-      <section class="compact-card scope-card">
-        <div class="compact-head">
-          <h4>回答范围</h4>
-          <el-tag size="small" effect="plain">{{ resultModeLabel }}</el-tag>
-        </div>
-        <p class="compact-text">{{ scopeNotice }}</p>
-        <p v-if="isLoading" class="status-note">正在等待 AI 返回结果，请稍候。</p>
-        <p v-else-if="resultMeta.fallback_in_use" class="status-note warning-note">
-          当前为 fallback 结果，说明真实模型暂不可用或本次调用已回退。
-        </p>
-        <p v-else class="status-note">
-          当前回答来自真实模型，且仅基于当前页面与当前筛选条件。
-        </p>
-        <p v-if="!isSupportedPage" class="status-note">
-          当前 AI 仅覆盖总览、时序分析、实时监控。
-        </p>
-      </section>
+        <section class="compact-card scope-card">
+          <div class="compact-head">
+            <h4>回答范围</h4>
+            <el-tag size="small" effect="plain">{{ resultModeLabel }}</el-tag>
+          </div>
+          <p class="compact-text">{{ scopeNotice }}</p>
+          <p v-if="isLoading" class="status-note">正在等待 AI 返回结果，请稍候。</p>
+          <p v-else-if="resultMeta.fallback_in_use" class="status-note warning-note">
+            当前为 fallback 结果，说明真实模型暂不可用或本次调用已回退。
+          </p>
+          <p v-else class="status-note">
+            当前回答来自真实模型，且仅基于当前页面与当前筛选条件。
+          </p>
+          <p v-if="!isSupportedPage" class="status-note">
+            当前 AI 仅覆盖总览、时序分析、实时监控。
+          </p>
+        </section>
+      </div>
     </div>
 
     <div class="drawer-main">
@@ -228,7 +230,7 @@
     </div>
 
     <div class="drawer-bottom">
-      <section class="compact-card action-card">
+      <section class="action-card">
         <div class="compact-head">
           <h4>操作</h4>
           <span class="muted">仅针对当前页面</span>
@@ -241,10 +243,19 @@
           placeholder="请输入围绕当前页面的问题，例如：当前最重要的趋势或异常是什么？"
         />
         <div class="actions">
-          <el-button type="primary" :disabled="!isSupportedPage || isLoading" :loading="isLoading && pendingAction === 'ask'" @click="ask">
+          <el-button
+            type="primary"
+            :disabled="!isSupportedPage || isLoading"
+            :loading="isLoading && pendingAction === 'ask'"
+            @click="ask"
+          >
             提问
           </el-button>
-          <el-button :disabled="!isSupportedPage || isLoading" :loading="isLoading && pendingAction === 'summary'" @click="loadSummary">
+          <el-button
+            :disabled="!isSupportedPage || isLoading"
+            :loading="isLoading && pendingAction === 'summary'"
+            @click="loadSummary"
+          >
             总结页面
           </el-button>
           <el-button
@@ -546,11 +557,11 @@ async function ask() {
 .drawer {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 12px;
+  gap: 14px;
   height: 100%;
   min-height: 0;
   overflow: hidden;
-  padding: 14px;
+  padding: var(--panel-pad-sm);
 }
 
 .drawer-top,
@@ -563,7 +574,7 @@ async function ask() {
 .drawer-main {
   min-height: 0;
   overflow-y: auto;
-  padding-right: 6px;
+  padding-right: 4px;
 }
 
 .drawer-main::-webkit-scrollbar {
@@ -571,7 +582,7 @@ async function ask() {
 }
 
 .drawer-main::-webkit-scrollbar-thumb {
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgba(148, 163, 184, 0.55);
 }
 
@@ -583,6 +594,20 @@ async function ask() {
   gap: 10px;
 }
 
+.drawer-title {
+  display: grid;
+  gap: 6px;
+}
+
+.eyebrow {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--primary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
 .status-tags,
 .chip-list,
 .actions {
@@ -591,40 +616,64 @@ async function ask() {
   gap: 8px;
 }
 
-.compact-card,
-.result-card,
-.sub-card {
-  border-radius: 16px;
-  border: 1px solid rgba(148, 163, 184, 0.16);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(248, 250, 252, 0.96));
+.context-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
-.compact-card {
+.context-card,
+.compact-card,
+.result-card,
+.sub-card,
+.action-card {
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.context-card,
+.compact-card,
+.action-card {
   padding: 12px;
 }
 
+.context-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(247, 250, 252, 0.94));
+}
+
+.compact-card {
+  background: var(--surface-subtle);
+}
+
 .scope-card {
-  background: linear-gradient(180deg, rgba(14, 116, 144, 0.08), rgba(240, 249, 255, 0.96));
+  background: linear-gradient(180deg, rgba(14, 116, 144, 0.06), rgba(240, 249, 255, 0.9));
 }
 
 .result-card {
   padding: 14px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(249, 251, 253, 0.96));
 }
 
 .sub-card {
   padding: 12px;
   margin-top: 10px;
+  background: rgba(255, 255, 255, 0.78);
 }
 
-.result-head {
-  margin-bottom: 10px;
+.action-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(247, 250, 252, 0.96));
 }
 
+.drawer h3,
 .compact-head h4,
 .result-block h5,
 .sub-card h5,
 .error-title {
   margin: 0;
+}
+
+.result-head {
+  margin-bottom: 10px;
 }
 
 .compact-text,
@@ -637,8 +686,8 @@ async function ask() {
 .compact-text,
 .status-note {
   margin: 6px 0 0;
-  color: #475569;
-  font-size: 13px;
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 
 .warning-note {
@@ -659,11 +708,11 @@ async function ask() {
   display: inline-flex;
   align-items: center;
   padding: 6px 9px;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   border: 1px solid rgba(15, 118, 110, 0.14);
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.94);
   color: #155e75;
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.25;
 }
 
@@ -677,7 +726,7 @@ async function ask() {
 
 .rich-text p {
   margin: 0 0 8px;
-  color: #0f172a;
+  color: var(--text);
 }
 
 .rich-text p:last-child {
@@ -687,7 +736,7 @@ async function ask() {
 .bullet-list {
   margin: 8px 0 0;
   padding-left: 18px;
-  color: #334155;
+  color: var(--text-soft);
 }
 
 .bullet-list li {
@@ -699,11 +748,36 @@ async function ask() {
   border: 0;
   background: transparent;
   color: #2563eb;
-  font-size: 12px;
+  font-size: var(--text-xs);
   cursor: pointer;
 }
 
 .action-card .actions {
   margin-top: 10px;
+}
+
+@media (max-width: 1024px) {
+  .drawer {
+    height: auto;
+    max-height: none;
+  }
+
+  .drawer-main {
+    max-height: 480px;
+  }
+}
+
+@media (max-width: 768px) {
+  .context-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .actions {
+    flex-direction: column;
+  }
+
+  .actions :deep(.el-button) {
+    width: 100%;
+  }
 }
 </style>

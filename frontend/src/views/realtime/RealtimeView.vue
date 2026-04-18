@@ -1,46 +1,58 @@
 <template>
   <ViewState v-if="status !== 'success'" :status="status" :message="errorMessage" @retry="load" />
-  <div v-else class="page-grid">
-    <div class="notice span-12">
+  <div v-else class="page-grid realtime-view">
+    <div class="notice panel panel--subtle span-12">
       <strong>实时数据为当前快照，不受历史日期筛选影响。</strong>
       <span> 历史筛选器仅对分析类页面生效。</span>
     </div>
+
     <KpiCard class="span-3" label="在线站点数" :value="summary.online_station_count ?? '--'" hint="状态为 online 的站点" />
     <KpiCard class="span-3" label="告警站点数" :value="summary.alert_station_count ?? '--'" hint="低车量、低空位或离线站点" />
     <KpiCard class="span-3" label="可借车辆数" :value="summary.total_available_bikes ?? '--'" hint="当前系统可借车辆库存" />
-    <div class="panel kpi-card snapshot-card span-3">
-      <p class="muted">快照时间</p>
+
+    <div class="panel panel--kpi kpi-card snapshot-card span-3">
+      <div class="snapshot-card__head">
+        <p class="snapshot-card__label">快照时间</p>
+        <span class="snapshot-card__source">{{ snapshotHint }}</span>
+      </div>
       <div class="snapshot-date">{{ formattedSnapshot.date }}</div>
       <div class="snapshot-time">{{ formattedSnapshot.time }}</div>
-      <small>{{ snapshotHint }}</small>
+      <small class="snapshot-card__hint">{{ summary.realtime_source ?? "unknown" }}</small>
     </div>
+
     <StationMap
-      class="span-8"
+      class="span-9"
       title="实时站点状态"
       :points="stations"
       metric-key="available_bikes"
       metric-label="可借车辆数"
     />
-    <div class="panel span-4">
+
+    <div class="panel panel--table span-3 realtime-table-card">
       <div class="table-head">
-        <div>
-          <h3>{{ showAllStations ? "全部站点" : "重点站点" }}</h3>
-          <p class="table-subtitle">
-            {{ showAllStations ? `当前显示全部 ${sortedStations.length} 个站点` : `当前显示前 ${displayedStations.length} 个重点站点与有效告警` }}
-          </p>
+        <div class="table-head__main">
+          <div>
+            <h3>{{ showAllStations ? "全部站点" : "重点站点" }}</h3>
+            <p class="table-subtitle">
+              {{ showAllStations ? `当前显示全部 ${sortedStations.length} 个站点` : `当前显示前 ${displayedStations.length} 个重点站点与有效告警` }}
+            </p>
+          </div>
+          <div class="actions">
+            <el-button @click="refresh">刷新</el-button>
+            <el-button plain @click="toggleStationView">
+              {{ showAllStations ? "收起" : "查看全部站点" }}
+            </el-button>
+          </div>
         </div>
-        <div class="actions">
-          <el-button @click="refresh">刷新</el-button>
-          <el-button plain @click="toggleStationView">
-            {{ showAllStations ? "收起" : "查看全部站点" }}
-          </el-button>
+
+        <div class="meta-line">
+          <span>数据源：{{ summary.realtime_source ?? "unknown" }}</span>
+          <span v-if="summary.fallback_in_use">当前使用最近一次成功快照</span>
         </div>
       </div>
-      <div class="meta-line">
-        <span>数据源：{{ summary.realtime_source ?? "unknown" }}</span>
-        <span v-if="summary.fallback_in_use">当前使用最近一次成功快照</span>
-      </div>
+
       <div v-if="refreshMessage" class="refresh-message">{{ refreshMessage }}</div>
+
       <el-table :data="displayedStations" size="small" max-height="420">
         <el-table-column prop="station_name" label="站点" min-width="170" />
         <el-table-column prop="status" label="状态" width="110">
@@ -56,6 +68,7 @@
           </template>
         </el-table-column>
       </el-table>
+
       <div v-if="!showAllStations && hiddenLowValueCount > 0" class="table-footer">
         <span>默认隐藏了 {{ hiddenLowValueCount }} 个低价值的离线空站点。</span>
         <el-button link type="primary" @click="showAllStations = true">查看全部站点</el-button>
@@ -235,44 +248,111 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.realtime-view {
+  align-items: stretch;
+}
+
 .notice {
-  padding: 12px 16px;
-  border-radius: 16px;
-  background: #ecfeff;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, #ecfeff, #f0fdfa);
   color: #155e75;
+}
+
+.snapshot-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.snapshot-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.snapshot-card__label {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+}
+
+.snapshot-card__source {
+  color: var(--primary);
+  font-size: var(--text-xs);
+  text-align: right;
+}
+
+.snapshot-card__hint {
+  color: var(--text-soft);
+}
+
+.snapshot-date {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-soft);
+  letter-spacing: 0.04em;
+}
+
+.snapshot-time {
+  font-size: clamp(28px, 3vw, 36px);
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.realtime-table-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .table-head {
   display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.table-head__main {
+  display: flex;
+  flex-direction: column;
   align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: 10px;
-  gap: 12px;
+  gap: 10px;
+}
+
+.table-head h3 {
+  margin: 0;
 }
 
 .table-subtitle {
-  margin: 4px 0 0;
-  color: #64748b;
-  font-size: 13px;
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
 }
 
 .actions {
   display: flex;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .meta-line {
   display: flex;
   gap: 12px;
-  margin-bottom: 10px;
-  color: #64748b;
-  font-size: 13px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 
 .refresh-message {
-  margin-bottom: 10px;
-  color: #0f766e;
-  font-size: 13px;
+  color: var(--primary);
+  font-size: var(--text-sm);
 }
 
 .table-footer {
@@ -280,9 +360,9 @@ onUnmounted(() => {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 10px;
-  color: #64748b;
-  font-size: 13px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 
 .status-pill {
@@ -291,8 +371,8 @@ onUnmounted(() => {
   justify-content: center;
   min-width: 68px;
   padding: 4px 8px;
-  border-radius: 999px;
-  font-size: 12px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
   text-transform: capitalize;
 }
 
@@ -311,29 +391,20 @@ onUnmounted(() => {
   color: #475569;
 }
 
-.kpi-card {
-  min-height: 130px;
+@media (max-width: 1024px) {
+  .table-head__main {
+    align-items: stretch;
+  }
+
+  .actions {
+    width: 100%;
+  }
 }
 
-.snapshot-card {
-  display: flex;
-  flex-direction: column;
-}
-
-.snapshot-date {
-  margin-top: 12px;
-  font-size: 16px;
-  font-weight: 700;
-  color: #334155;
-  letter-spacing: 0.04em;
-}
-
-.snapshot-time {
-  margin-top: 4px;
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1.15;
-  color: #0f172a;
-  word-break: break-word;
+@media (max-width: 768px) {
+  .notice {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }
 </style>

@@ -1,69 +1,81 @@
 <template>
   <div class="filter-bar">
-    <div class="coverage-block">
+    <div class="filter-bar__meta">
       <span class="coverage-label">历史覆盖范围</span>
       <span class="coverage-value">{{ store.coverage.history_label ?? "暂无数据" }}</span>
       <span v-if="isRealtimeRoute" class="coverage-note">实时监控页不会使用历史日期筛选。</span>
     </div>
-    <el-date-picker
-      v-model="dateRange"
-      type="daterange"
-      range-separator="至"
-      start-placeholder="开始日期"
-      end-placeholder="结束日期"
-      value-format="YYYY-MM-DD"
-      @change="applyDateRange"
-    />
-    <el-select v-model="local.time_granularity" style="width: 120px" @change="commit">
-      <el-option label="小时" value="hour" />
-      <el-option label="天" value="day" />
-      <el-option label="周" value="week" />
-      <el-option label="月" value="month" />
-    </el-select>
-    <el-select v-model="local.user_type" clearable placeholder="用户类型" style="width: 120px" @change="commit">
-      <el-option label="订阅用户" value="subscriber" />
-      <el-option label="临时用户" value="casual" />
-    </el-select>
-    <el-select
-      v-model="local.region_ids"
-      multiple
-      collapse-tags
-      collapse-tags-tooltip
-      clearable
-      placeholder="区域"
-      style="width: 180px"
-      @change="commit"
-    >
-      <el-option
-        v-for="region in regionOptions"
-        :key="String(region.region_id)"
-        :label="String(region.region_name)"
-        :value="String(region.region_id)"
-      />
-    </el-select>
-    <el-select
-      v-model="local.station_ids"
-      multiple
-      collapse-tags
-      collapse-tags-tooltip
-      clearable
-      placeholder="站点"
-      style="width: 200px"
-      @change="commit"
-    >
-      <el-option
-        v-for="station in stationOptions"
-        :key="String(station.station_id)"
-        :label="String(station.station_name)"
-        :value="String(station.station_id)"
-      />
-    </el-select>
-    <el-select v-model="local.bike_type" clearable placeholder="车辆类型" style="width: 120px" @change="commit">
-      <el-option label="普通单车" value="classic" />
-      <el-option label="电助力单车" value="e-bike" />
-    </el-select>
-    <el-input-number v-model="local.top_n" :min="3" :max="20" @change="commit" />
-    <el-button @click="reset">重置</el-button>
+
+    <div class="filter-bar__controls">
+      <div class="filter-group filter-group--primary">
+        <el-date-picker
+          v-model="dateRange"
+          class="control control--date"
+          type="daterange"
+          range-separator="至"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+          value-format="YYYY-MM-DD"
+          @change="applyDateRange"
+        />
+        <el-select v-model="local.time_granularity" class="control control--sm" @change="commit">
+          <el-option label="小时" value="hour" />
+          <el-option label="天" value="day" />
+          <el-option label="周" value="week" />
+          <el-option label="月" value="month" />
+        </el-select>
+        <el-select v-model="local.user_type" clearable placeholder="用户类型" class="control control--sm" @change="commit">
+          <el-option label="订阅用户" value="subscriber" />
+          <el-option label="临时用户" value="casual" />
+        </el-select>
+      </div>
+
+      <div class="filter-group filter-group--secondary">
+        <el-select
+          v-model="local.region_ids"
+          multiple
+          collapse-tags
+          collapse-tags-tooltip
+          clearable
+          placeholder="区域"
+          class="control control--md"
+          @change="commit"
+        >
+          <el-option
+            v-for="region in regionOptions"
+            :key="String(region.region_id)"
+            :label="String(region.region_name)"
+            :value="String(region.region_id)"
+          />
+        </el-select>
+        <el-select
+          v-model="local.station_ids"
+          multiple
+          collapse-tags
+          collapse-tags-tooltip
+          clearable
+          placeholder="站点"
+          class="control control--lg"
+          @change="commit"
+        >
+          <el-option
+            v-for="station in stationOptions"
+            :key="String(station.station_id)"
+            :label="String(station.station_name)"
+            :value="String(station.station_id)"
+          />
+        </el-select>
+        <el-select v-model="local.bike_type" clearable placeholder="车辆类型" class="control control--sm" @change="commit">
+          <el-option label="普通单车" value="classic" />
+          <el-option label="电助力单车" value="e-bike" />
+        </el-select>
+        <el-input-number v-model="local.top_n" class="control control--xs" :min="3" :max="20" @change="commit" />
+      </div>
+
+      <div class="filter-bar__actions">
+        <el-button @click="reset">重置</el-button>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -116,34 +128,124 @@ onMounted(loadOptions);
 
 <style scoped>
 .filter-bar {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: flex-end;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
 }
 
-.coverage-block {
-  margin-right: auto;
+.filter-bar__meta {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+  min-width: 0;
+}
+
+.filter-bar__controls {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.filter-group,
+.filter-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.filter-group--primary {
+  flex: 1 1 360px;
+}
+
+.filter-group--secondary {
+  flex: 999 1 420px;
+  justify-content: flex-end;
+}
+
+.filter-bar__actions {
+  flex: 0 0 auto;
+}
+
+.control {
+  min-width: 0;
+}
+
+.control--date {
+  width: min(100%, 320px);
+}
+
+.control--xs {
+  width: 96px;
+}
+
+.control--sm {
+  width: 128px;
+}
+
+.control--md {
+  width: 180px;
+}
+
+.control--lg {
+  width: 220px;
 }
 
 .coverage-label {
-  color: #64748b;
-  font-size: 12px;
+  color: var(--muted);
+  font-size: var(--text-xs);
   letter-spacing: 0.04em;
 }
 
 .coverage-value {
-  color: #0f172a;
+  color: var(--text);
   font-weight: 600;
 }
 
 .coverage-note {
-  color: #0f766e;
-  font-size: 12px;
+  color: var(--primary);
+  font-size: var(--text-xs);
+}
+
+@media (max-width: 1280px) {
+  .filter-bar__controls {
+    justify-content: stretch;
+  }
+
+  .filter-group--secondary {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 1024px) {
+  .filter-bar__controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filter-group,
+  .filter-bar__actions {
+    width: 100%;
+  }
+
+  .filter-group--secondary {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 768px) {
+  .control,
+  .control--date,
+  .control--xs,
+  .control--sm,
+  .control--md,
+  .control--lg {
+    width: 100%;
+  }
 }
 </style>

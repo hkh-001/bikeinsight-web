@@ -1,7 +1,7 @@
 <template>
   <div class="shell">
-    <aside class="sidebar panel">
-      <div>
+    <aside class="sidebar panel panel--subtle">
+      <div class="sidebar-brand">
         <p class="eyebrow">BikeInsight</p>
         <h1>共享单车时空出行可视化系统</h1>
       </div>
@@ -16,12 +16,12 @@
     </aside>
 
     <section class="content">
-      <header class="topbar panel">
-        <div>
+      <header class="topbar panel panel--subtle">
+        <div class="topbar-heading">
           <p class="eyebrow">MVP Workspace</p>
           <h2>{{ route.meta.title }}</h2>
         </div>
-        <GlobalFilterBar />
+        <GlobalFilterBar class="topbar-filters" />
       </header>
       <main class="view-shell">
         <RouterView v-slot="{ Component, route: currentRoute }">
@@ -55,41 +55,53 @@ function handleMenuSelect(index: string) {
 <style scoped>
 .shell {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr) 320px;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr) var(--assistant-w);
   min-height: 100vh;
-  gap: 18px;
-  padding: 18px;
+  gap: var(--grid-gap);
+  padding: var(--page-pad);
   align-items: start;
 }
 
 .sidebar {
+  position: sticky;
+  top: var(--page-pad);
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-  align-items: stretch;
-  gap: 28px;
+  gap: 24px;
+  min-width: 0;
+}
+
+.sidebar-brand {
+  display: grid;
+  gap: 8px;
 }
 
 .content {
   display: grid;
   grid-template-rows: auto 1fr;
-  gap: 18px;
+  gap: var(--grid-gap);
+  min-width: 0;
+}
+
+.topbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.42fr) minmax(0, 1fr);
+  gap: 16px 20px;
+  align-items: start;
+}
+
+.topbar-heading,
+.topbar-filters {
   min-width: 0;
 }
 
 .assistant-rail {
   position: sticky;
-  top: 18px;
+  top: var(--page-pad);
   align-self: start;
   min-width: 0;
-  height: calc(100vh - 36px);
-}
-
-.topbar {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  align-items: center;
+  min-height: 0;
+  height: calc(100vh - (var(--page-pad) * 2));
 }
 
 .view-shell {
@@ -98,11 +110,12 @@ function handleMenuSelect(index: string) {
 }
 
 .eyebrow {
-  margin: 0 0 8px;
+  margin: 0;
   text-transform: uppercase;
   letter-spacing: 0.14em;
   color: var(--primary);
-  font-size: 12px;
+  font-size: var(--text-xs);
+  font-weight: 600;
 }
 
 h1,
@@ -115,19 +128,48 @@ h2 {
   background: transparent;
 }
 
-@media (max-width: 1400px) {
-  .shell {
-    grid-template-columns: 260px minmax(0, 1fr) 300px;
+:deep(.nav-menu .el-menu-item) {
+  min-height: 44px;
+  border-radius: 12px;
+  margin-bottom: 4px;
+}
+
+@media (max-width: 1440px) {
+  .topbar {
+    grid-template-columns: minmax(200px, 0.36fr) minmax(0, 1fr);
   }
 }
 
-@media (max-width: 1200px) {
+@media (max-width: 1280px) {
+  .topbar {
+    grid-template-columns: minmax(180px, 0.34fr) minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1100px) {
   .shell {
-    grid-template-columns: 260px minmax(0, 1fr);
+    grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
   }
 
   .assistant-rail {
+    display: none;
+  }
+
+  .topbar {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sidebar,
+  .assistant-rail {
+    display: block;
     position: static;
+    top: auto;
     height: auto;
   }
 }

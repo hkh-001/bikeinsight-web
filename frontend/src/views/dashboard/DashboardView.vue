@@ -1,17 +1,22 @@
 <template>
   <ViewState v-if="status !== 'success'" :status="status" :message="errorMessage" @retry="load" />
-  <div v-else class="page-grid">
+  <div v-else class="page-grid dashboard-view">
     <KpiCard class="span-3" label="总骑行量" :value="summary.total_rides ?? '--'" hint="当前筛选范围内的历史骑行记录" />
     <KpiCard class="span-3" label="活跃站点数" :value="summary.active_station_count ?? '--'" hint="发生过骑行的站点数量" />
     <KpiCard class="span-3" label="平均时长（秒）" :value="summary.avg_duration_sec ?? '--'" hint="平均骑行时长" />
     <KpiCard class="span-3" label="高峰时段" :value="summary.peak_hour ?? '--'" hint="当前观测到的峰值小时" />
 
-    <MetricLineChart class="span-7" title="骑行趋势" :points="trend" x-key="start_time" y-key="ride_count" />
-    <StationMap class="span-5" title="热点站点分布" :points="hotspots" />
+    <MetricLineChart class="span-8" title="骑行趋势" :points="trend" x-key="start_time" y-key="ride_count" />
+    <StationMap class="span-4" title="热点站点分布" :points="hotspots" />
 
-    <MetricBarChart class="span-6" title="热点站点排行" :points="hotspots" category-key="station_name" value-key="ride_count" />
-    <div class="panel span-6">
-      <h3>热门起点站</h3>
+    <MetricBarChart class="span-7" title="热点站点排行" :points="hotspots" category-key="station_name" value-key="ride_count" />
+    <div class="panel panel--table span-5 dashboard-table-card">
+      <div class="dashboard-table-card__header">
+        <div>
+          <h3>热门起点站</h3>
+          <p class="dashboard-table-card__meta">作为趋势和地图的辅助阅读入口</p>
+        </div>
+      </div>
       <el-table :data="summary.top_start_stations ?? []" size="small">
         <el-table-column prop="station_name" label="站点" />
         <el-table-column prop="ride_count" label="骑行量" />
@@ -90,3 +95,32 @@ async function load() {
 onMounted(load);
 watch(() => store.filters, load, { deep: true });
 </script>
+
+<style scoped>
+.dashboard-view {
+  align-items: stretch;
+}
+
+.dashboard-table-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dashboard-table-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dashboard-table-card__header h3 {
+  margin: 0;
+}
+
+.dashboard-table-card__meta {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+</style>

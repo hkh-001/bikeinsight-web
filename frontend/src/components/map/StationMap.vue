@@ -1,8 +1,10 @@
 <template>
-  <div class="panel">
+  <div class="panel panel--chart map-card">
     <div class="map-header">
-      <h3>{{ title }}</h3>
-      <span class="muted">{{ props.points.length }} stations</span>
+      <div class="map-heading">
+        <h3>{{ title }}</h3>
+        <p class="map-meta">{{ props.points.length }} stations</p>
+      </div>
     </div>
     <div ref="container" class="map"></div>
   </div>
@@ -85,16 +87,32 @@ watch(() => [props.points, props.flows], renderLayers, { deep: true });
 </script>
 
 <style scoped>
+.map-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
 .map-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.map-heading h3 {
+  margin: 0;
+}
+
+.map-meta {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
 }
 
 .map {
-  height: 320px;
-  border-radius: 16px;
+  height: 336px;
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 </style>

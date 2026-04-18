@@ -1,21 +1,55 @@
 <template>
   <ViewState v-if="status !== 'success'" :status="status" :message="errorMessage" @retry="load" />
-  <div v-else class="page-grid">
-    <MetricLineChart class="span-8" title="骑行量趋势" :points="series" x-key="start_time" y-key="ride_count" />
-    <div class="panel span-4">
-      <h3>时间窗口对比</h3>
-      <el-descriptions :column="1" border>
-        <el-descriptions-item label="当前窗口">{{ compare.current ?? "--" }}</el-descriptions-item>
-        <el-descriptions-item label="上一窗口">{{ compare.previous ?? "--" }}</el-descriptions-item>
-        <el-descriptions-item label="变化率">{{ compare.change_rate ?? "--" }}</el-descriptions-item>
-      </el-descriptions>
+  <div v-else class="page-grid timeseries-view">
+    <MetricLineChart
+      class="span-8"
+      title="骑行量趋势"
+      :points="series"
+      x-key="start_time"
+      y-key="ride_count"
+      tone="primary"
+      subtitle="先看整体曲线，再结合分时模式和窗口对比解读"
+      :meta="`${series.length} points`"
+      :chart-height="360"
+    />
+
+    <div class="panel panel--subtle span-4 compare-card">
+      <div class="compare-card__header">
+        <div>
+          <h3>时间窗口对比</h3>
+          <p class="compare-card__meta">用于辅助判断当前窗口的即时变化和历史对比</p>
+        </div>
+      </div>
+
+      <div class="compare-card__stack">
+        <div v-for="item in compareItems" :key="item.label" class="compare-stat">
+          <p class="compare-stat__label">{{ item.label }}</p>
+          <p class="compare-stat__value">{{ item.value }}</p>
+        </div>
+      </div>
+
+      <p class="compare-card__hint">
+        先看当前与上一窗口，再结合下方高峰模式判断变化是否来自特定时段。
+      </p>
     </div>
-    <MetricBarChart class="span-12" title="分时高峰模式" :points="peakPattern" category-key="start_hour" value-key="ride_count" />
+
+    <MetricBarChart
+      class="span-12"
+      title="分时高峰模式"
+      :points="peakPattern"
+      category-key="start_hour"
+      value-key="ride_count"
+      tone="secondary"
+      density="compact"
+      subtitle="作为主趋势的第二层解释区，用于表达哪些时段带来主要波动"
+      :meta="`${peakPattern.length} categories`"
+      :chart-height="280"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 
 import { analyticsApi } from "@/api/analytics";
 import MetricBarChart from "@/components/charts/MetricBarChart.vue";
@@ -33,6 +67,12 @@ const peakPattern = ref<Array<Record<string, unknown>>>([]);
 const compare = ref<Record<string, unknown>>({});
 const status = ref<ViewStatus>("idle");
 const errorMessage = ref("");
+
+const compareItems = computed(() => [
+  { label: "当前窗口", value: String(compare.value.current ?? "--") },
+  { label: "上一窗口", value: String(compare.value.previous ?? "--") },
+  { label: "变化率", value: String(compare.value.change_rate ?? "--") },
+]);
 
 async function load() {
   status.value = "loading";
@@ -67,13 +107,17 @@ async function load() {
           chart_title: "分时高峰模式",
           chart_type: "bar",
           summary: `高峰模式图包含 ${peakPattern.value.length} 个分桶。`,
-          highlights: [...peakPattern.value].sort((a, b) => Number(b.ride_count ?? 0) - Number(a.ride_count ?? 0)).slice(0, 3),
+          highlights: [...peakPattern.value]
+            .sort((a, b) => Number(b.ride_count ?? 0) - Number(a.ride_count ?? 0))
+            .slice(0, 3),
         },
       ],
       priorityEntities: [
         compare.value,
         ...series.value.slice(-2),
-        ...[...peakPattern.value].sort((a, b) => Number(b.ride_count ?? 0) - Number(a.ride_count ?? 0)).slice(0, 3),
+        ...[...peakPattern.value]
+          .sort((a, b) => Number(b.ride_count ?? 0) - Number(a.ride_count ?? 0))
+          .slice(0, 3),
       ],
     });
     status.value = series.value.length > 0 ? "success" : "empty";
@@ -86,3 +130,71 @@ async function load() {
 onMounted(load);
 watch(() => store.filters, load, { deep: true });
 </script>
+
+<style scoped>
+.timeseries-view {
+  align-items: stretch;
+}
+
+.compare-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.compare-card__header h3,
+.compare-stat__label,
+.compare-stat__value {
+  margin: 0;
+}
+
+.compare-card__meta,
+.compare-card__hint {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+}
+
+.compare-card__stack {
+  display: grid;
+  gap: 10px;
+}
+
+.compare-stat {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: rgba(255, 255, 255, 0.86);
+}
+
+.compare-stat__label {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.04em;
+}
+
+.compare-stat__value {
+  margin-top: 8px;
+  color: var(--text);
+  font-size: clamp(22px, 2vw, 28px);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+@media (max-width: 1024px) {
+  .compare-card {
+    grid-column: span 12;
+  }
+
+  .compare-card__stack {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .compare-card__stack {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

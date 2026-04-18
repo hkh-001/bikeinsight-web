@@ -1,6 +1,12 @@
 <template>
-  <div class="panel">
-    <h3>{{ title }}</h3>
+  <div class="panel panel--chart chart-card" :class="[`chart-card--${tone}`, `chart-card--${density}`]">
+    <div class="chart-card__header">
+      <div class="chart-card__heading">
+        <h3>{{ title }}</h3>
+        <p v-if="subtitle" class="chart-card__subtitle">{{ subtitle }}</p>
+        <p class="chart-card__meta">{{ metaText }}</p>
+      </div>
+    </div>
     <VChart ref="chartRef" class="chart" :option="option" autoresize />
   </div>
 </template>
@@ -15,9 +21,16 @@ const props = defineProps<{
   xKey: string;
   yKey: string;
   color?: string;
+  subtitle?: string;
+  meta?: string;
+  tone?: "primary" | "secondary";
+  density?: "default" | "compact";
+  chartHeight?: number;
 }>();
 
 const chartRef = ref<InstanceType<typeof VChart> | null>(null);
+
+const metaText = computed(() => props.meta ?? `${props.points.length} points`);
 
 const option = computed(() => ({
   color: [props.color ?? "#0f766e"],
@@ -27,7 +40,7 @@ const option = computed(() => ({
     data: props.points.map((item) => item[props.xKey]),
   },
   yAxis: { type: "value" },
-  grid: { top: 24, right: 16, bottom: 24, left: 40 },
+  grid: { top: 28, right: 16, bottom: 28, left: 44 },
   series: [
     {
       type: "line",
@@ -62,8 +75,60 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.chart-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.chart-card__heading {
+  min-width: 0;
+}
+
+.chart-card__heading h3 {
+  margin: 0;
+}
+
+.chart-card__subtitle,
+.chart-card__meta {
+  margin: 6px 0 0;
+}
+
+.chart-card__subtitle {
+  color: var(--text-soft);
+  font-size: var(--text-sm);
+}
+
+.chart-card__meta {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
 .chart {
-  height: 280px;
+  height: v-bind('`${props.chartHeight ?? 300}px`');
   width: 100%;
+}
+
+.chart-card--primary {
+  gap: 16px;
+}
+
+.chart-card--primary .chart-card__heading h3 {
+  font-size: clamp(18px, 1.5vw, 22px);
+}
+
+.chart-card--secondary .chart-card__heading h3 {
+  font-size: var(--text-lg);
+}
+
+.chart-card--compact {
+  gap: 12px;
 }
 </style>
