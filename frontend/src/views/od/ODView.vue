@@ -50,11 +50,13 @@ import { computed, onMounted, ref, watch } from "vue";
 import { analyticsApi } from "@/api/analytics";
 import StationMap from "@/components/map/StationMap.vue";
 import ViewState from "@/components/ViewState.vue";
+import { useAiContextStore } from "@/stores/aiContext";
 import { useFilterStore } from "@/stores/filters";
 import type { ViewStatus } from "@/types/ui";
 import { getErrorMessage } from "@/utils/request";
 
 const store = useFilterStore();
+const aiContext = useAiContextStore();
 const flows = ref<Array<Record<string, unknown>>>([]);
 const corridors = ref<Array<Record<string, unknown>>>([]);
 const matrix = ref<Record<string, any>>({});
@@ -62,6 +64,56 @@ const status = ref<ViewStatus>("idle");
 const errorMessage = ref("");
 
 const matrixCount = computed(() => Array.isArray(matrix.value.links) ? matrix.value.links.length : 0);
+
+function syncAiContext() {
+  const topCorridors = corridors.value.slice(0, 3);
+  const topCorridor = topCorridors[0];
+  const topPair = Array.isArray(matrix.value.links) ? matrix.value.links[0] : undefined;
+
+  aiContext.setContext({
+    page: "od",
+    pageTitle: "OD Flow Analysis",
+    pageSummary: [
+      `Current OD view shows ${flows.value.length} major flows and ${corridors.value.length} corridor summaries under the active filter.`,
+      topCorridor
+        ? `The strongest corridor is ${String(topCorridor.corridor)} with flow count ${String(topCorridor.flow_count)}.`
+        : "No corridor summary is available in the current filter.",
+      topPair
+        ? `The strongest OD relationship links ${String(topPair.source)} to ${String(topPair.target)} with value ${String(topPair.value)}.`
+        : "No OD matrix links are available in the current filter.",
+    ],
+    chartSummaries: [
+      {
+        chart_id: "od_main_flow",
+        chart_title: "OD Main Flow",
+        chart_type: "map",
+        summary: topCorridor
+          ? `The primary OD flow map is led by corridor ${String(topCorridor.corridor)} with flow count ${String(topCorridor.flow_count)}.`
+          : `The primary OD flow map covers ${flows.value.length} flows in the current filter.`,
+        highlights: topCorridors,
+      },
+      {
+        chart_id: "od_matrix_links",
+        chart_title: "OD Matrix Links",
+        chart_type: "table",
+        summary: topPair
+          ? `The auxiliary OD matrix highlights ${String(topPair.source)} to ${String(topPair.target)} as the strongest visible relationship.`
+          : `The auxiliary OD matrix covers ${matrixCount.value} visible links.`,
+        highlights: Array.isArray(matrix.value.links) ? matrix.value.links.slice(0, 3) : [],
+      },
+    ],
+    priorityEntities: topCorridors.map((item) => ({
+      corridor: item.corridor,
+      flow_count: item.flow_count,
+    })),
+    pageMetrics: {
+      flow_count: flows.value.length,
+      corridor_count: corridors.value.length,
+      matrix_pair_count: matrixCount.value,
+    },
+    selectedEntity: null,
+  });
+}
 
 async function load() {
   status.value = "loading";
@@ -75,6 +127,7 @@ async function load() {
     flows.value = flowsRes.data.data;
     corridors.value = corridorRes.data.data;
     matrix.value = matrixRes.data.data;
+    syncAiContext();
     status.value = flows.value.length > 0 ? "success" : "empty";
   } catch (error) {
     status.value = "error";

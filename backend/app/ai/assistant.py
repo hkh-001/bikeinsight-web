@@ -113,6 +113,24 @@ class InsightAssistant:
                 "What hotspot matters most right now?",
             ],
         },
+        "od": {
+            "summary": [
+                "What is the most important flow pattern on this page?",
+                "What is the main structural takeaway from this page?",
+            ],
+            "chart": [
+                "Explain the main OD flow pattern on this page.",
+                "What does the primary OD flow show right now?",
+            ],
+            "entity": [
+                "Which corridor deserves the most attention?",
+                "What is the strongest OD relationship in the current filter?",
+            ],
+            "anomaly": [
+                "What is the most important anomaly in the current OD view?",
+                "What should I pay attention to in the current OD structure?",
+            ],
+        },
     }
 
     def _limit_list(self, value: Any, limit: int) -> list[Any]:
@@ -146,6 +164,9 @@ class InsightAssistant:
                     "station_count": metrics.get("station_count"),
                     "region_count": metrics.get("region_count"),
                     "hotspot_count": metrics.get("hotspot_count"),
+                    "flow_count": metrics.get("flow_count"),
+                    "corridor_count": metrics.get("corridor_count"),
+                    "matrix_pair_count": metrics.get("matrix_pair_count"),
                 }
 
         if page == "dashboard":
@@ -185,6 +206,16 @@ class InsightAssistant:
                 "station_count": len(station_points),
                 "region_count": len(regions),
                 "hotspot_count": sum(1 for item in heatmap if (item.get("intensity", 0) or 0) > 0),
+            }
+        if page == "od":
+            flows = analytics_service.od_flows(filters)
+            corridors = analytics_service.corridors(filters)
+            matrix = analytics_service.od_matrix(filters)
+            links = matrix.get("links", []) if isinstance(matrix, dict) else []
+            return {
+                "flow_count": len(flows),
+                "corridor_count": len(corridors),
+                "matrix_pair_count": len(links),
             }
         return {}
 
@@ -248,6 +279,12 @@ class InsightAssistant:
             and base_context_pool.get("secondary_charts")
         ):
             selected_context["secondary_charts"] = base_context_pool.get("secondary_charts")
+        if (
+            page == "od"
+            and any(token in lowered for token in ("matrix", "table", "auxiliary chart", "matrix link"))
+            and base_context_pool.get("secondary_charts")
+        ):
+            selected_context["secondary_charts"] = base_context_pool.get("secondary_charts")
         return selected_context
 
     def _execute_tools(
@@ -282,6 +319,9 @@ class InsightAssistant:
             "another region",
             "other region",
             "compare region",
+            "another corridor",
+            "other corridor",
+            "compare corridor",
             "another page",
             "other pages",
             "compare across pages",
@@ -310,6 +350,9 @@ class InsightAssistant:
             "what matters most right now",
             "which hour stands out most",
             "which point matters most",
+            "which corridor",
+            "od relationship",
+            "origin destination",
             "top station",
             "hotspot",
             "key entity",
@@ -415,6 +458,11 @@ class InsightAssistant:
             if isinstance(tool_context.get("get_spatial_distribution_summary"), dict)
             else {}
         )
+        od_corridor_tool = (
+            tool_context.get("get_od_corridor_summary")
+            if isinstance(tool_context.get("get_od_corridor_summary"), dict)
+            else {}
+        )
         station_profile_tool = (
             tool_context.get("get_station_profile_summary")
             if isinstance(tool_context.get("get_station_profile_summary"), dict)
@@ -444,6 +492,8 @@ class InsightAssistant:
             )
 
         if task_type == "trend_interpretation":
+            if od_corridor_tool.get("summary"):
+                return str(od_corridor_tool["summary"])
             if spatial_distribution_tool.get("summary"):
                 return str(spatial_distribution_tool["summary"])
             return str(
@@ -458,6 +508,8 @@ class InsightAssistant:
                 return str(dashboard_hotspots_tool["summary"])
             if spatial_distribution_tool.get("summary"):
                 return str(spatial_distribution_tool["summary"])
+            if od_corridor_tool.get("summary"):
+                return str(od_corridor_tool["summary"])
             if station_profile_tool.get("summary"):
                 return str(station_profile_tool["summary"])
             if priority_entities:
@@ -478,7 +530,7 @@ class InsightAssistant:
                 or "Based on the current page, the main chart shows the strongest trend under the current filters."
             )
 
-        if intent == "entity_followup":
+        if task_type == "priority_entity_focus" or intent == "entity_followup":
             if realtime_alerts_tool.get("summary"):
                 top_items = realtime_alerts_tool.get("top_items", [])
                 if top_items:
@@ -501,6 +553,25 @@ class InsightAssistant:
                         return (
                             f"Based on the current spatial hotspot summary, {station_name} matters most right now "
                             f"with intensity {intensity} in the active filter."
+                        )
+            if od_corridor_tool.get("summary"):
+                top_items = od_corridor_tool.get("top_items", [])
+                highlights = od_corridor_tool.get("highlights", [])
+                if top_items:
+                    corridor = top_items[0].get("corridor")
+                    flow_count = top_items[0].get("flow_count")
+                    if corridor:
+                        return (
+                            f"Based on the current OD corridor summary, {corridor} matters most right now "
+                            f"with flow count {flow_count} in the active filter."
+                        )
+                if highlights:
+                    strongest = highlights[0].get("strongest_od_relationship")
+                    value = highlights[0].get("value")
+                    if strongest:
+                        return (
+                            f"Based on the current OD summary, the strongest visible relationship is {strongest} "
+                            f"with value {value} in the active filter."
                         )
             if station_profile_tool.get("summary"):
                 top_items = station_profile_tool.get("top_items", [])
@@ -540,6 +611,7 @@ class InsightAssistant:
                     compare_window_tool.get("summary"),
                     station_profile_tool.get("summary"),
                     spatial_distribution_tool.get("summary"),
+                    od_corridor_tool.get("summary"),
                 )
                 if summary
             ]

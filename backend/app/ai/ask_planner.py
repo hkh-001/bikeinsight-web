@@ -156,6 +156,33 @@ _TASK_CONFIG: dict[str, dict[str, AskPlan]] = {
             page_metric_keys=(),
         ),
     },
+    "od": {
+        "summary_synthesis": AskPlan(
+            task_type="summary_synthesis",
+            context_slots=("page_summary", "primary_chart", "page_metrics", "filters"),
+            page_metric_keys=("flow_count", "corridor_count", "matrix_pair_count"),
+        ),
+        "trend_interpretation": AskPlan(
+            task_type="trend_interpretation",
+            context_slots=("primary_chart", "page_summary", "page_metrics"),
+            page_metric_keys=("flow_count", "corridor_count", "matrix_pair_count"),
+        ),
+        "priority_entity_focus": AskPlan(
+            task_type="priority_entity_focus",
+            context_slots=("priority_entities", "primary_chart", "page_metrics"),
+            page_metric_keys=("corridor_count", "matrix_pair_count"),
+        ),
+        "anomaly_focus": AskPlan(
+            task_type="anomaly_focus",
+            context_slots=("page_summary", "primary_chart", "priority_entities", "page_metrics"),
+            page_metric_keys=("flow_count", "corridor_count", "matrix_pair_count"),
+        ),
+        "out_of_scope": AskPlan(
+            task_type="out_of_scope",
+            context_slots=("page_summary", "filters"),
+            page_metric_keys=(),
+        ),
+    },
 }
 
 
@@ -203,6 +230,17 @@ def plan_ask(page: str, question: str, intent: str) -> AskPlan:
             return config["anomaly_focus"]
         spatial_map_tokens = ("on the map", "map right now", "spatial distribution", "spread out", "concentrated")
         if any(token in lowered for token in spatial_map_tokens):
+            return config["trend_interpretation"]
+
+    if page == "od":
+        od_entity_tokens = ("which corridor", "strongest od relationship", "origin destination", "od relationship")
+        if any(token in lowered for token in od_entity_tokens):
+            return config["priority_entity_focus"]
+        od_anomaly_tokens = ("od view", "flow anomaly", "structural anomaly", "anomaly")
+        if any(token in lowered for token in od_anomaly_tokens):
+            return config["anomaly_focus"]
+        od_flow_tokens = ("flow pattern", "structural takeaway", "main structural", "current od")
+        if any(token in lowered for token in od_flow_tokens):
             return config["trend_interpretation"]
 
     if intent == "chart_explain":

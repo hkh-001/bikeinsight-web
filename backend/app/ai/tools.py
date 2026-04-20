@@ -173,10 +173,66 @@ def get_spatial_distribution_summary(filters: FilterParams) -> dict[str, Any]:
     }
 
 
+def get_od_corridor_summary(filters: FilterParams) -> dict[str, Any]:
+    flows = analytics_service.od_flows(filters)
+    corridors = analytics_service.corridors(filters)
+    matrix = analytics_service.od_matrix(filters)
+    links = matrix.get("links", []) if isinstance(matrix, dict) else []
+    top_corridors = corridors[:3]
+    top_corridor = top_corridors[0] if top_corridors else {}
+    top_pair = links[0] if links else {}
+
+    if top_corridor and top_pair:
+        summary = (
+            f"Current OD structure shows {len(flows)} flows and {len(corridors)} corridors; "
+            f"top corridor is {top_corridor.get('corridor')} with flow count {top_corridor.get('flow_count', 0)}, "
+            f"and the strongest OD relationship is {top_pair.get('source')} to {top_pair.get('target')} with value {top_pair.get('value', 0)}."
+        )
+    elif top_corridor:
+        summary = (
+            f"Current OD structure shows {len(flows)} flows and {len(corridors)} corridors; "
+            f"top corridor is {top_corridor.get('corridor')} with flow count {top_corridor.get('flow_count', 0)}."
+        )
+    else:
+        summary = (
+            f"Current OD structure shows {len(flows)} flows and {len(corridors)} corridors; "
+            "no strong corridor signal is visible in the current filter."
+        )
+
+    return {
+        "summary": _trim_text(summary, 180),
+        "top_items": [
+            {
+                "corridor": item.get("corridor"),
+                "flow_count": item.get("flow_count"),
+            }
+            for item in top_corridors
+        ],
+        "counts": {
+            "flow_count": len(flows),
+            "corridor_count": len(corridors),
+            "matrix_pair_count": len(links),
+        },
+        "highlights": [
+            {
+                "strongest_od_relationship": (
+                    f"{top_pair.get('source')} -> {top_pair.get('target')}" if top_pair else None
+                ),
+                "value": top_pair.get("value") if top_pair else None,
+            },
+            {
+                "top_corridor": top_corridor.get("corridor") if top_corridor else None,
+                "flow_count": top_corridor.get("flow_count") if top_corridor else None,
+            },
+        ],
+    }
+
+
 TOOLS = {
     "get_compare_window": get_compare_window,
     "get_realtime_alerts": get_realtime_alerts,
     "get_dashboard_hotspots_summary": get_dashboard_hotspots_summary,
     "get_station_profile_summary": get_station_profile_summary,
     "get_spatial_distribution_summary": get_spatial_distribution_summary,
+    "get_od_corridor_summary": get_od_corridor_summary,
 }

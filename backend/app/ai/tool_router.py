@@ -42,4 +42,11 @@ def route_tools(page: str, question: str, task_type: str) -> list[str]:
         ):
             add("get_spatial_distribution_summary")
 
+    if page == "od":
+        od_tokens = ("flow pattern", "corridor", "od relationship", "origin destination", "od view", "structural takeaway", "flow anomaly")
+        if task_type in {"summary_synthesis", "priority_entity_focus", "anomaly_focus", "trend_interpretation"} and any(
+            token in lowered for token in od_tokens
+        ):
+            add("get_od_corridor_summary")
+
     return selected

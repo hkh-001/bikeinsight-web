@@ -279,6 +279,75 @@ class SpatialContextBuilder:
         )
 
 
+class ODContextBuilder:
+    page = "od"
+
+    def build(self, filters: FilterParams) -> PageContext:
+        flows = analytics_service.od_flows(filters)
+        corridors = analytics_service.corridors(filters)
+        matrix = analytics_service.od_matrix(filters)
+        links = matrix.get("links", []) if isinstance(matrix, dict) else []
+
+        top_corridors = corridors[:3]
+        top_corridor = top_corridors[0] if top_corridors else {}
+        top_pair = links[0] if links else {}
+
+        page_summary = [
+            _trim_text(
+                f"Current OD view shows {len(flows)} major flows and {len(corridors)} corridor summaries under the active filter."
+            ),
+            _trim_text(
+                f"Strongest corridor is {top_corridor.get('corridor', 'N/A')} with flow count {top_corridor.get('flow_count', 0)}."
+            )
+            if top_corridor
+            else "No corridor summary is available in the current filter.",
+            _trim_text(
+                f"Strongest OD relationship links {top_pair.get('source', 'N/A')} to {top_pair.get('target', 'N/A')} with value {top_pair.get('value', 0)}."
+            )
+            if top_pair
+            else "No OD matrix links are available in the current filter.",
+        ]
+        chart_summaries = [
+            {
+                "chart_id": "od_main_flow",
+                "chart_title": "OD Main Flow",
+                "chart_type": "map",
+                "summary": _trim_text(
+                    f"The primary OD flow map is led by corridor {top_corridor.get('corridor')} with flow count {top_corridor.get('flow_count', 0)}."
+                    if top_corridor
+                    else f"The primary OD flow map covers {len(flows)} flows in the current filter.",
+                    140,
+                ),
+                "highlights": _limit_items(top_corridors, 2),
+            },
+            {
+                "chart_id": "od_matrix_links",
+                "chart_title": "OD Matrix Links",
+                "chart_type": "table",
+                "summary": _trim_text(
+                    f"The auxiliary OD matrix highlights {top_pair.get('source')} to {top_pair.get('target')} as the strongest visible relationship."
+                    if top_pair
+                    else f"The auxiliary OD matrix covers {len(links)} visible links.",
+                    140,
+                ),
+                "highlights": _limit_items(links, 2),
+            },
+        ]
+        priority_entities = [
+            {
+                "corridor": item.get("corridor"),
+                "flow_count": item.get("flow_count"),
+            }
+            for item in top_corridors
+        ]
+        return PageContext(
+            page=self.page,
+            page_summary=page_summary,
+            chart_summaries=chart_summaries,
+            priority_entities=priority_entities,
+        )
+
+
 class StationContextBuilder:
     page = "station"
 
@@ -342,6 +411,7 @@ class ContextBuilderRegistry:
             "timeseries": TimeseriesContextBuilder(),
             "realtime": RealtimeContextBuilder(),
             "spatial": SpatialContextBuilder(),
+            "od": ODContextBuilder(),
             "station": StationContextBuilder(),
         }
 
