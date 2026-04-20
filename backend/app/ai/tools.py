@@ -125,9 +125,58 @@ def get_station_profile_summary(filters: FilterParams, station_id: str | None = 
     }
 
 
+def get_spatial_distribution_summary(filters: FilterParams) -> dict[str, Any]:
+    station_points = analytics_service.station_points(filters)
+    heatmap = analytics_service.heatmap(filters)
+    regions = analytics_service.regions()
+    top_hotspots = sorted(heatmap, key=lambda item: item.get("intensity", 0), reverse=True)[:3]
+    top_region = max(regions, key=lambda item: item.get("station_count", 0)) if regions else {}
+    hotspot_count = sum(1 for item in heatmap if (item.get("intensity", 0) or 0) > 0)
+    if top_hotspots and top_region:
+        summary = (
+            f"Current spatial distribution covers {len(station_points)} stations across {len(regions)} regions; "
+            f"the broadest region is {top_region.get('region_name')} with {top_region.get('station_count', 0)} stations, "
+            f"and the top hotspot is {top_hotspots[0].get('station_name')} with intensity {top_hotspots[0].get('intensity', 0)}."
+        )
+    elif top_hotspots:
+        summary = (
+            f"Current spatial distribution covers {len(station_points)} stations across {len(regions)} regions; "
+            f"top hotspot is {top_hotspots[0].get('station_name')} with intensity {top_hotspots[0].get('intensity', 0)}."
+        )
+    else:
+        summary = (
+            f"Current spatial distribution covers {len(station_points)} stations across {len(regions)} regions; "
+            "no strong hotspots are visible in the current filter."
+        )
+    return {
+        "summary": _trim_text(summary, 160),
+        "top_items": [
+            {
+                "station_name": item.get("station_name"),
+                "intensity": item.get("intensity"),
+            }
+            for item in top_hotspots
+        ],
+        "counts": {
+            "station_count": len(station_points),
+            "region_count": len(regions),
+            "hotspot_count": hotspot_count,
+        },
+        "highlights": [
+            {"top_region": top_region.get("region_name"), "station_count": top_region.get("station_count")}
+            if top_region
+            else {},
+            {"top_hotspot": top_hotspots[0].get("station_name"), "intensity": top_hotspots[0].get("intensity")}
+            if top_hotspots
+            else {},
+        ],
+    }
+
+
 TOOLS = {
     "get_compare_window": get_compare_window,
     "get_realtime_alerts": get_realtime_alerts,
     "get_dashboard_hotspots_summary": get_dashboard_hotspots_summary,
     "get_station_profile_summary": get_station_profile_summary,
+    "get_spatial_distribution_summary": get_spatial_distribution_summary,
 }

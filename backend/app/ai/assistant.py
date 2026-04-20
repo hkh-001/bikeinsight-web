@@ -95,6 +95,24 @@ class InsightAssistant:
                 "What is the main anomaly for this station?",
             ],
         },
+        "spatial": {
+            "summary": [
+                "What stands out most in the current spatial distribution?",
+                "What is the most important thing on the map right now?",
+            ],
+            "chart": [
+                "Explain the main spatial pattern on this page.",
+                "Is activity concentrated or spread out right now?",
+            ],
+            "entity": [
+                "Which region deserves the most attention?",
+                "Which stations are the main hotspots in the current filter?",
+            ],
+            "anomaly": [
+                "Is there an unusual spatial pattern in the current filter?",
+                "What hotspot matters most right now?",
+            ],
+        },
     }
 
     def _limit_list(self, value: Any, limit: int) -> list[Any]:
@@ -118,14 +136,17 @@ class InsightAssistant:
                     "current_window": metrics.get("current_window"),
                     "previous_window": metrics.get("previous_window"),
                     "change_rate": metrics.get("change_rate"),
-                "snapshot_time": metrics.get("snapshot_time"),
-                "alert_station_count": metrics.get("alert_station_count"),
-                "realtime_source": metrics.get("realtime_source"),
-                "station_name": metrics.get("station_name"),
-                "depart_count": metrics.get("depart_count"),
-                "arrive_count": metrics.get("arrive_count"),
-                "net_outflow": metrics.get("net_outflow"),
-            }
+                    "snapshot_time": metrics.get("snapshot_time"),
+                    "alert_station_count": metrics.get("alert_station_count"),
+                    "realtime_source": metrics.get("realtime_source"),
+                    "station_name": metrics.get("station_name"),
+                    "depart_count": metrics.get("depart_count"),
+                    "arrive_count": metrics.get("arrive_count"),
+                    "net_outflow": metrics.get("net_outflow"),
+                    "station_count": metrics.get("station_count"),
+                    "region_count": metrics.get("region_count"),
+                    "hotspot_count": metrics.get("hotspot_count"),
+                }
 
         if page == "dashboard":
             summary = analytics_service.overview_summary(filters)
@@ -155,6 +176,15 @@ class InsightAssistant:
                 "arrive_count": None,
                 "net_outflow": None,
                 "peak_hour": None,
+            }
+        if page == "spatial":
+            station_points = analytics_service.station_points(filters)
+            regions = analytics_service.regions()
+            heatmap = analytics_service.heatmap(filters)
+            return {
+                "station_count": len(station_points),
+                "region_count": len(regions),
+                "hotspot_count": sum(1 for item in heatmap if (item.get("intensity", 0) or 0) > 0),
             }
         return {}
 
@@ -212,6 +242,12 @@ class InsightAssistant:
             ]
             if hour_entities:
                 selected_context["priority_entities"] = hour_entities[:4]
+        if (
+            page == "spatial"
+            and any(token in lowered for token in ("heatmap", "bar chart", "auxiliary chart", "hotspot strength"))
+            and base_context_pool.get("secondary_charts")
+        ):
+            selected_context["secondary_charts"] = base_context_pool.get("secondary_charts")
         return selected_context
 
     def _execute_tools(
@@ -243,6 +279,9 @@ class InsightAssistant:
             "another station",
             "other station",
             "compare this station",
+            "another region",
+            "other region",
+            "compare region",
             "another page",
             "other pages",
             "compare across pages",
@@ -371,6 +410,11 @@ class InsightAssistant:
             if isinstance(tool_context.get("get_dashboard_hotspots_summary"), dict)
             else {}
         )
+        spatial_distribution_tool = (
+            tool_context.get("get_spatial_distribution_summary")
+            if isinstance(tool_context.get("get_spatial_distribution_summary"), dict)
+            else {}
+        )
         station_profile_tool = (
             tool_context.get("get_station_profile_summary")
             if isinstance(tool_context.get("get_station_profile_summary"), dict)
@@ -399,11 +443,21 @@ class InsightAssistant:
                 f"the standout signal is {alert_count} alert stations from source {source}."
             )
 
+        if task_type == "trend_interpretation":
+            if spatial_distribution_tool.get("summary"):
+                return str(spatial_distribution_tool["summary"])
+            return str(
+                primary_chart.get("summary")
+                or "Based on the current page, the main chart shows the strongest trend under the current filters."
+            )
+
         if task_type == "anomaly_focus":
             if realtime_alerts_tool.get("summary"):
                 return str(realtime_alerts_tool["summary"])
             if dashboard_hotspots_tool.get("summary"):
                 return str(dashboard_hotspots_tool["summary"])
+            if spatial_distribution_tool.get("summary"):
+                return str(spatial_distribution_tool["summary"])
             if station_profile_tool.get("summary"):
                 return str(station_profile_tool["summary"])
             if priority_entities:
@@ -438,6 +492,16 @@ class InsightAssistant:
                     ride_count = top_items[0].get("ride_count")
                     if station_name:
                         return f"Based on the current dashboard hotspots, {station_name} matters most right now with {ride_count} rides in the current filter."
+            if spatial_distribution_tool.get("summary"):
+                top_items = spatial_distribution_tool.get("top_items", [])
+                if top_items:
+                    station_name = top_items[0].get("station_name")
+                    intensity = top_items[0].get("intensity")
+                    if station_name:
+                        return (
+                            f"Based on the current spatial hotspot summary, {station_name} matters most right now "
+                            f"with intensity {intensity} in the active filter."
+                        )
             if station_profile_tool.get("summary"):
                 top_items = station_profile_tool.get("top_items", [])
                 if top_items:
@@ -475,6 +539,7 @@ class InsightAssistant:
                     realtime_alerts_tool.get("summary"),
                     compare_window_tool.get("summary"),
                     station_profile_tool.get("summary"),
+                    spatial_distribution_tool.get("summary"),
                 )
                 if summary
             ]

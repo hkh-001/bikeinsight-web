@@ -330,11 +330,12 @@ const showAllAnomalies = ref(false);
 const showAllFollowUps = ref(false);
 const activeFollowUp = ref("");
 
-const supportedPages = ["dashboard", "timeseries", "realtime", "station"];
+const supportedPages = ["dashboard", "timeseries", "realtime", "station", "spatial"];
 const pageLabels: Record<string, string> = {
   dashboard: "总览 Dashboard",
   timeseries: "时序分析",
   realtime: "实时监控",
+  spatial: "空间分布",
 };
 
 const primaryChart = computed(() => aiContext.context.chartSummaries[0]);

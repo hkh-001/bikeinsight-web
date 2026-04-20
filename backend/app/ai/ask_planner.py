@@ -129,6 +129,33 @@ _TASK_CONFIG: dict[str, dict[str, AskPlan]] = {
             page_metric_keys=(),
         ),
     },
+    "spatial": {
+        "summary_synthesis": AskPlan(
+            task_type="summary_synthesis",
+            context_slots=("page_summary", "primary_chart", "page_metrics", "filters"),
+            page_metric_keys=("station_count", "region_count", "hotspot_count"),
+        ),
+        "trend_interpretation": AskPlan(
+            task_type="trend_interpretation",
+            context_slots=("primary_chart", "page_summary", "page_metrics"),
+            page_metric_keys=("station_count", "region_count", "hotspot_count"),
+        ),
+        "priority_entity_focus": AskPlan(
+            task_type="priority_entity_focus",
+            context_slots=("priority_entities", "primary_chart", "page_metrics"),
+            page_metric_keys=("hotspot_count",),
+        ),
+        "anomaly_focus": AskPlan(
+            task_type="anomaly_focus",
+            context_slots=("page_summary", "primary_chart", "priority_entities", "page_metrics"),
+            page_metric_keys=("station_count", "region_count", "hotspot_count"),
+        ),
+        "out_of_scope": AskPlan(
+            task_type="out_of_scope",
+            context_slots=("page_summary", "filters"),
+            page_metric_keys=(),
+        ),
+    },
 }
 
 
@@ -163,6 +190,20 @@ def plan_ask(page: str, question: str, intent: str) -> AskPlan:
         station_anomaly_tokens = ("unusual", "anomaly", "outlier", "behaving unusually")
         if any(token in lowered for token in station_anomaly_tokens):
             return config["anomaly_focus"]
+
+    if page == "spatial":
+        spatial_region_tokens = ("which region", "region deserves", "region matters most")
+        if any(token in lowered for token in spatial_region_tokens):
+            return config["summary_synthesis"]
+        spatial_entity_tokens = ("which stations", "hotspot", "hotspots")
+        if any(token in lowered for token in spatial_entity_tokens):
+            return config["priority_entity_focus"]
+        spatial_anomaly_tokens = ("unusual spatial pattern", "anomaly", "outlier")
+        if any(token in lowered for token in spatial_anomaly_tokens):
+            return config["anomaly_focus"]
+        spatial_map_tokens = ("on the map", "map right now", "spatial distribution", "spread out", "concentrated")
+        if any(token in lowered for token in spatial_map_tokens):
+            return config["trend_interpretation"]
 
     if intent == "chart_explain":
         return config["trend_interpretation"]

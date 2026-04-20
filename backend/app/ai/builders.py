@@ -213,6 +213,72 @@ class RealtimeContextBuilder:
         )
 
 
+class SpatialContextBuilder:
+    page = "spatial"
+
+    def build(self, filters: FilterParams) -> PageContext:
+        station_points = analytics_service.station_points(filters)
+        heatmap = analytics_service.heatmap(filters)
+        regions = analytics_service.regions()
+
+        top_hotspots = sorted(heatmap, key=lambda item: item.get("intensity", 0), reverse=True)[:3]
+        top_region = max(regions, key=lambda item: item.get("station_count", 0)) if regions else {}
+        hotspot_count = sum(1 for item in heatmap if (item.get("intensity", 0) or 0) > 0)
+
+        page_summary = [
+            _trim_text(
+                f"Current spatial view covers {len(station_points)} stations across {len(regions)} regions under the active filter."
+            ),
+            _trim_text(
+                f"Broadest region is {top_region.get('region_name', 'N/A')} with {top_region.get('station_count', 0)} stations."
+            )
+            if top_region
+            else "No region overview is available in the current filter.",
+            _trim_text(
+                f"Top hotspot is {top_hotspots[0].get('station_name')} with intensity {top_hotspots[0].get('intensity', 0)}."
+            )
+            if top_hotspots
+            else "No hotspot stations are visible in the current filter.",
+        ]
+        chart_summaries = [
+            {
+                "chart_id": "spatial_station_map",
+                "chart_title": "Spatial Station Distribution",
+                "chart_type": "map",
+                "summary": _trim_text(
+                    f"The primary map shows {len(station_points)} stations; top hotspot is {top_hotspots[0].get('station_name')}."
+                    if top_hotspots
+                    else f"The primary map shows {len(station_points)} stations in the current filter.",
+                    140,
+                ),
+                "highlights": _limit_items(top_hotspots, 2),
+            },
+            {
+                "chart_id": "spatial_heatmap_strength",
+                "chart_title": "Spatial Hotspot Strength",
+                "chart_type": "bar",
+                "summary": _trim_text(
+                    f"The auxiliary hotspot chart covers {len(heatmap)} stations with {hotspot_count} active hotspots.",
+                    140,
+                ),
+                "highlights": _limit_items(top_hotspots, 2),
+            },
+        ]
+        priority_entities = [
+            {
+                "station_name": item.get("station_name"),
+                "intensity": item.get("intensity"),
+            }
+            for item in top_hotspots
+        ]
+        return PageContext(
+            page=self.page,
+            page_summary=page_summary,
+            chart_summaries=chart_summaries,
+            priority_entities=priority_entities,
+        )
+
+
 class StationContextBuilder:
     page = "station"
 
@@ -275,6 +341,7 @@ class ContextBuilderRegistry:
             "dashboard": DashboardContextBuilder(),
             "timeseries": TimeseriesContextBuilder(),
             "realtime": RealtimeContextBuilder(),
+            "spatial": SpatialContextBuilder(),
             "station": StationContextBuilder(),
         }
 

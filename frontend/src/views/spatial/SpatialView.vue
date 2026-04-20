@@ -48,16 +48,73 @@ import { analyticsApi } from "@/api/analytics";
 import MetricBarChart from "@/components/charts/MetricBarChart.vue";
 import StationMap from "@/components/map/StationMap.vue";
 import ViewState from "@/components/ViewState.vue";
+import { useAiContextStore } from "@/stores/aiContext";
 import { useFilterStore } from "@/stores/filters";
 import type { ViewStatus } from "@/types/ui";
 import { getErrorMessage } from "@/utils/request";
 
 const store = useFilterStore();
+const aiContext = useAiContextStore();
 const stations = ref<Array<Record<string, unknown>>>([]);
 const heatmap = ref<Array<Record<string, unknown>>>([]);
 const regions = ref<Array<Record<string, unknown>>>([]);
 const status = ref<ViewStatus>("idle");
 const errorMessage = ref("");
+
+function syncAiContext() {
+  const topHotspots = [...heatmap.value]
+    .sort((a, b) => Number(b.intensity ?? 0) - Number(a.intensity ?? 0))
+    .slice(0, 3);
+  const topRegion = [...regions.value]
+    .sort((a, b) => Number(b.station_count ?? 0) - Number(a.station_count ?? 0))
+    .slice(0, 1)[0];
+  const hotspotCount = heatmap.value.filter((item) => Number(item.intensity ?? 0) > 0).length;
+  const topHotspot = topHotspots[0];
+
+  aiContext.setContext({
+    page: "spatial",
+    pageTitle: "Spatial Distribution",
+    pageSummary: [
+      `Current spatial view covers ${stations.value.length} stations across ${regions.value.length} regions under the active filter.`,
+      topRegion
+        ? `The broadest region by station coverage is ${String(topRegion.region_name)} with ${String(topRegion.station_count)} stations.`
+        : "No region summary is available for the current filter.",
+      topHotspot
+        ? `The strongest hotspot in the current filter is ${String(topHotspot.station_name)} with intensity ${String(topHotspot.intensity)}.`
+        : "No hotspot stations are visible in the current filter.",
+    ],
+    chartSummaries: [
+      {
+        chart_id: "spatial_station_map",
+        chart_title: "Spatial Station Distribution",
+        chart_type: "map",
+        summary: topHotspot
+          ? `The primary map shows ${stations.value.length} stations, with ${String(topHotspot.station_name)} standing out as the top hotspot.`
+          : `The primary map shows ${stations.value.length} stations in the current filter.`,
+        highlights: topHotspots,
+      },
+      {
+        chart_id: "spatial_heatmap_strength",
+        chart_title: "Spatial Hotspot Strength",
+        chart_type: "bar",
+        summary: topHotspot
+          ? `The auxiliary hotspot chart ranks ${heatmap.value.length} stations, led by ${String(topHotspot.station_name)}.`
+          : `The auxiliary hotspot chart covers ${heatmap.value.length} stations.`,
+        highlights: topHotspots,
+      },
+    ],
+    priorityEntities: topHotspots.map((item) => ({
+      station_name: item.station_name,
+      intensity: item.intensity,
+    })),
+    pageMetrics: {
+      station_count: stations.value.length,
+      region_count: regions.value.length,
+      hotspot_count: hotspotCount,
+    },
+    selectedEntity: null,
+  });
+}
 
 async function load() {
   status.value = "loading";
@@ -71,6 +128,7 @@ async function load() {
     stations.value = stationsRes.data.data;
     heatmap.value = heatmapRes.data.data;
     regions.value = regionsRes.data.data;
+    syncAiContext();
     status.value = stations.value.length > 0 ? "success" : "empty";
   } catch (error) {
     status.value = "error";

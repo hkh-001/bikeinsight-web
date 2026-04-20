@@ -35,4 +35,11 @@ def route_tools(page: str, question: str, task_type: str) -> list[str]:
         ):
             add("get_station_profile_summary")
 
+    if page == "spatial":
+        spatial_tokens = ("spatial distribution", "region", "hotspot", "map", "spatial pattern", "spread", "concentrated")
+        if task_type in {"summary_synthesis", "priority_entity_focus", "anomaly_focus", "trend_interpretation"} and any(
+            token in lowered for token in spatial_tokens
+        ):
+            add("get_spatial_distribution_summary")
+
     return selected
