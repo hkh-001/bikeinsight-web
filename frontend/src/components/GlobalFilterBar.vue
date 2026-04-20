@@ -213,8 +213,13 @@ onMounted(loadOptions);
 }
 
 @media (max-width: 1280px) {
+  .filter-bar {
+    gap: 10px;
+  }
+
   .filter-bar__controls {
     justify-content: stretch;
+    gap: 10px;
   }
 
   .filter-group--secondary {
@@ -223,6 +228,10 @@ onMounted(loadOptions);
 }
 
 @media (max-width: 1024px) {
+  .filter-bar {
+    gap: 12px;
+  }
+
   .filter-bar__controls {
     flex-direction: column;
     align-items: stretch;
@@ -233,12 +242,24 @@ onMounted(loadOptions);
     width: 100%;
   }
 
+  .filter-group {
+    gap: 8px;
+  }
+
   .filter-group--secondary {
+    justify-content: flex-start;
+  }
+
+  .filter-bar__actions {
     justify-content: flex-start;
   }
 }
 
 @media (max-width: 768px) {
+  .filter-bar__meta {
+    gap: 6px;
+  }
+
   .control,
   .control--date,
   .control--xs,
@@ -246,6 +267,11 @@ onMounted(loadOptions);
   .control--md,
   .control--lg {
     width: 100%;
+  }
+
+  .filter-group,
+  .filter-bar__actions {
+    gap: 8px;
   }
 }
 </style>

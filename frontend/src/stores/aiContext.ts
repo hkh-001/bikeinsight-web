@@ -15,6 +15,8 @@ export interface AiPageContext {
   pageSummary: string[];
   chartSummaries: AiChartSummary[];
   priorityEntities: Array<Record<string, unknown>>;
+  pageMetrics: Record<string, unknown>;
+  selectedEntity: Record<string, unknown> | null;
 }
 
 const defaultContext = (): AiPageContext => ({
@@ -23,6 +25,8 @@ const defaultContext = (): AiPageContext => ({
   pageSummary: [],
   chartSummaries: [],
   priorityEntities: [],
+  pageMetrics: {},
+  selectedEntity: null,
 });
 
 export const useAiContextStore = defineStore("ai-context", {
@@ -37,6 +41,8 @@ export const useAiContextStore = defineStore("ai-context", {
         chartSummaries: next.chartSummaries ?? this.context.chartSummaries,
         pageSummary: next.pageSummary ?? this.context.pageSummary,
         priorityEntities: next.priorityEntities ?? this.context.priorityEntities,
+        pageMetrics: next.pageMetrics ?? this.context.pageMetrics,
+        selectedEntity: next.selectedEntity ?? this.context.selectedEntity,
       };
     },
     resetContext(page: string, pageTitle: string) {

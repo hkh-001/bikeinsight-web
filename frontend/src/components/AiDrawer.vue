@@ -218,7 +218,9 @@
                 :key="item"
                 type="button"
                 class="follow-up-chip"
-                @click="question = item"
+                :class="{ 'follow-up-chip--active': isFollowUpActive(item) }"
+                :disabled="isLoading"
+                @click="runFollowUp(item)"
               >
                 {{ item }}
               </button>
@@ -326,8 +328,9 @@ const showAllRisks = ref(false);
 const showAllHighlights = ref(false);
 const showAllAnomalies = ref(false);
 const showAllFollowUps = ref(false);
+const activeFollowUp = ref("");
 
-const supportedPages = ["dashboard", "timeseries", "realtime"];
+const supportedPages = ["dashboard", "timeseries", "realtime", "station"];
 const pageLabels: Record<string, string> = {
   dashboard: "总览 Dashboard",
   timeseries: "时序分析",
@@ -442,6 +445,10 @@ function resetExpansion() {
   showAllFollowUps.value = false;
 }
 
+function isFollowUpActive(item: string) {
+  return pendingAction.value === "ask" && activeFollowUp.value === item;
+}
+
 function beginRequest(action: PendingAction, mode: ResultMode) {
   isLoading.value = true;
   pendingAction.value = action;
@@ -466,6 +473,20 @@ function beginRequest(action: PendingAction, mode: ResultMode) {
 function finishRequest() {
   isLoading.value = false;
   pendingAction.value = null;
+}
+
+function normalizeFollowUps(items: unknown) {
+  if (!Array.isArray(items)) return [];
+  const seen = new Set<string>();
+  const normalized: string[] = [];
+  for (const item of items) {
+    const value = String(item ?? "").trim();
+    if (!value || seen.has(value)) continue;
+    seen.add(value);
+    normalized.push(value);
+    if (normalized.length >= 3) break;
+  }
+  return normalized;
 }
 
 function getAiFriendlyError(error: unknown): string {
@@ -543,13 +564,21 @@ async function ask() {
     });
     const data = response.data.data;
     answerText.value = String(data.answer ?? "");
-    followUps.value = (data.follow_ups ?? []).map((item: unknown) => String(item));
+    followUps.value = normalizeFollowUps(data.follow_ups);
     updateResultMeta(data);
   } catch (error) {
     displayError.value = getAiFriendlyError(error);
   } finally {
+    activeFollowUp.value = "";
     finishRequest();
   }
+}
+
+function runFollowUp(item: string) {
+  if (isLoading.value) return;
+  activeFollowUp.value = item;
+  question.value = item;
+  void ask();
 }
 </script>
 
@@ -629,6 +658,10 @@ async function ask() {
 .action-card {
   border-radius: var(--radius-md);
   border: 1px solid rgba(148, 163, 184, 0.16);
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
 }
 
 .context-card,
@@ -696,7 +729,20 @@ async function ask() {
 
 .loading-state,
 .error-state {
-  padding: 4px 0 2px;
+  padding: 8px 0 4px;
+}
+
+.loading-state,
+.error-state,
+.status-note {
+  line-height: 1.6;
+}
+
+.error-state {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: rgba(220, 38, 38, 0.06);
+  border: 1px solid rgba(220, 38, 38, 0.12);
 }
 
 .compact-chip-list {
@@ -718,6 +764,36 @@ async function ask() {
 
 .follow-up-chip {
   cursor: pointer;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease,
+    transform 180ms ease;
+}
+
+.follow-up-chip:hover:not(:disabled) {
+  border-color: rgba(37, 99, 235, 0.28);
+  background: rgba(239, 246, 255, 0.96);
+  color: #1d4ed8;
+}
+
+.follow-up-chip:focus-visible {
+  outline: none;
+  border-color: rgba(37, 99, 235, 0.36);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16);
+}
+
+.follow-up-chip:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
+.follow-up-chip--active {
+  border-color: rgba(37, 99, 235, 0.32);
+  background: rgba(219, 234, 254, 0.98);
+  color: #1d4ed8;
+  box-shadow: 0 10px 20px rgba(37, 99, 235, 0.08);
 }
 
 .result-block {
@@ -756,6 +832,11 @@ async function ask() {
   margin-top: 10px;
 }
 
+.actions :deep(.el-button.is-loading),
+.actions :deep(.el-button.is-disabled) {
+  opacity: 0.76;
+}
+
 @media (max-width: 1024px) {
   .drawer {
     height: auto;
@@ -765,11 +846,25 @@ async function ask() {
   .drawer-main {
     max-height: 480px;
   }
+
+  .drawer-header,
+  .compact-head {
+    gap: 8px;
+  }
 }
 
 @media (max-width: 768px) {
   .context-grid {
     grid-template-columns: 1fr;
+  }
+
+  .drawer {
+    gap: 12px;
+  }
+
+  .drawer-header,
+  .compact-head {
+    flex-direction: column;
   }
 
   .actions {

@@ -213,12 +213,69 @@ class RealtimeContextBuilder:
         )
 
 
+class StationContextBuilder:
+    page = "station"
+
+    def build(self, filters: FilterParams) -> PageContext:
+        ranking = analytics_service.station_ranking(filters, "ride_count")
+        if not ranking:
+            return PageContext(
+                page=self.page,
+                page_summary=["No station profile data is available in the current filter."],
+                chart_summaries=[],
+                priority_entities=[],
+            )
+
+        station_id = ranking[0].get("station_id")
+        profile = analytics_service.station_profile(station_id, filters) if station_id else {}
+        daily_profile = analytics_service.station_daily_profile(station_id, filters) if station_id else []
+        station = profile.get("station", {}) if isinstance(profile, dict) else {}
+
+        page_summary = [
+            _trim_text(f"Station {station.get('station_name', 'N/A')} in region {station.get('region_name', 'N/A')}."),
+            _trim_text(
+                f"Departures {profile.get('depart_count', 0)}; arrivals {profile.get('arrive_count', 0)}; net outflow {profile.get('net_outflow', 0)}."
+            ),
+            _trim_text(f"Peak hour {profile.get('peak_hour', 'N/A')}; daily profile has {len(daily_profile)} points."),
+        ]
+        chart_summaries = [
+            {
+                "chart_id": "station_daily_profile",
+                "chart_title": "Station Daily Profile",
+                "chart_type": "line",
+                "summary": _trim_text(
+                    f"Station daily profile has {len(daily_profile)} points; peak hour {profile.get('peak_hour', 'N/A')}.",
+                    140,
+                ),
+                "highlights": _limit_items(daily_profile[-2:] if len(daily_profile) >= 2 else daily_profile, 2),
+            }
+        ]
+        priority_entities = [
+            {
+                "station_id": station_id,
+                "station_name": station.get("station_name"),
+                "region_name": station.get("region_name"),
+                "depart_count": profile.get("depart_count"),
+                "arrive_count": profile.get("arrive_count"),
+                "net_outflow": profile.get("net_outflow"),
+                "peak_hour": profile.get("peak_hour"),
+            }
+        ]
+        return PageContext(
+            page=self.page,
+            page_summary=page_summary,
+            chart_summaries=chart_summaries,
+            priority_entities=priority_entities,
+        )
+
+
 class ContextBuilderRegistry:
     def __init__(self) -> None:
         self.builders = {
             "dashboard": DashboardContextBuilder(),
             "timeseries": TimeseriesContextBuilder(),
             "realtime": RealtimeContextBuilder(),
+            "station": StationContextBuilder(),
         }
 
     def build(self, page: str, filters: FilterParams) -> PageContext:

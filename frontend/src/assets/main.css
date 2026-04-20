@@ -22,6 +22,7 @@
   --radius-pill: 999px;
   --shadow-card: 0 14px 34px rgba(15, 23, 42, 0.06);
   --shadow-float: 0 22px 54px rgba(15, 23, 42, 0.12);
+  --shadow-focus: 0 0 0 4px rgba(15, 118, 110, 0.08);
   --sidebar-w: 272px;
   --assistant-w: 328px;
   --text-xs: 12px;
@@ -32,6 +33,11 @@
 }
 
 * {
+  box-sizing: border-box;
+}
+
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -57,6 +63,15 @@ input,
 select,
 textarea {
   font: inherit;
+}
+
+button {
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    opacity 180ms ease;
 }
 
 #app {
@@ -108,6 +123,10 @@ small,
   padding: var(--panel-pad);
   box-shadow: var(--shadow-card);
   backdrop-filter: blur(14px);
+  transition:
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
 }
 
 .panel h3 {
@@ -182,8 +201,33 @@ small,
   padding-inline: 16px;
 }
 
+.el-button,
+.el-input__wrapper,
+.el-select__wrapper,
+.el-tag,
+.el-table__row,
+.el-menu-item {
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    opacity 180ms ease;
+}
+
 .el-button--default {
   border-color: rgba(15, 23, 42, 0.08);
+}
+
+.el-button:hover:not(.is-disabled),
+.el-button:focus-visible {
+  box-shadow: var(--shadow-focus);
+}
+
+.el-button.is-disabled,
+.el-button.is-loading,
+.el-button:disabled {
+  opacity: 0.72;
 }
 
 .el-tag {
@@ -208,8 +252,29 @@ small,
   padding-block: 10px;
 }
 
+.el-table .current-row > td.el-table__cell {
+  background: rgba(15, 118, 110, 0.08);
+}
+
+.el-table tr {
+  cursor: default;
+}
+
+.el-table--small .el-table__cell {
+  padding-block: 9px;
+}
+
 .el-descriptions {
   --el-descriptions-table-border: rgba(15, 23, 42, 0.08);
+}
+
+.el-result,
+.el-empty {
+  padding: 0;
+}
+
+.el-skeleton {
+  width: 100%;
 }
 
 @media (max-width: 1440px) {
@@ -234,7 +299,7 @@ small,
   :root {
     --page-pad: 16px;
     --grid-gap: 14px;
-    --panel-pad: 16px;
+    --panel-pad: 15px;
     --panel-pad-sm: 12px;
   }
 

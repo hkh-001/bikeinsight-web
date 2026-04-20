@@ -4,7 +4,7 @@ import AppShell from "@/layout/AppShell.vue";
 import DashboardView from "@/views/dashboard/DashboardView.vue";
 import TimeSeriesView from "@/views/timeseries/TimeSeriesView.vue";
 import SpatialView from "@/views/spatial/SpatialView.vue";
-import ODView from "@/views/od/ODView.vue";
+import ODView from "@/views/od/OdView.vue";
 import StationView from "@/views/station/StationView.vue";
 import RealtimeView from "@/views/realtime/RealtimeView.vue";
 

@@ -134,6 +134,15 @@ h2 {
   margin-bottom: 4px;
 }
 
+:deep(.nav-menu .el-menu-item.is-active) {
+  background: rgba(15, 118, 110, 0.1);
+  color: var(--primary);
+}
+
+:deep(.nav-menu .el-menu-item:hover) {
+  background: rgba(15, 118, 110, 0.06);
+}
+
 @media (max-width: 1440px) {
   .topbar {
     grid-template-columns: minmax(200px, 0.36fr) minmax(0, 1fr);
@@ -141,6 +150,10 @@ h2 {
 }
 
 @media (max-width: 1280px) {
+  .sidebar {
+    gap: 20px;
+  }
+
   .topbar {
     grid-template-columns: minmax(180px, 0.34fr) minmax(0, 1fr);
   }
@@ -171,6 +184,14 @@ h2 {
     position: static;
     top: auto;
     height: auto;
+  }
+
+  .sidebar {
+    gap: 16px;
+  }
+
+  .topbar {
+    gap: 14px;
   }
 }
 </style>

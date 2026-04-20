@@ -54,4 +54,22 @@ defineProps<{
   font-size: var(--text-sm);
   line-height: 1.45;
 }
+
+@media (max-width: 1280px) {
+  .kpi-card {
+    min-height: 126px;
+    gap: 12px;
+  }
+}
+
+@media (max-width: 768px) {
+  .kpi-card {
+    min-height: 0;
+    gap: 10px;
+  }
+
+  .kpi-card__value {
+    font-size: clamp(28px, 9vw, 34px);
+  }
+}
 </style>

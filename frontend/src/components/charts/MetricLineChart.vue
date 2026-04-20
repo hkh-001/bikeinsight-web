@@ -131,4 +131,20 @@ onUnmounted(() => {
 .chart-card--compact {
   gap: 12px;
 }
+
+@media (max-width: 1024px) {
+  .chart-card__header {
+    gap: 10px;
+  }
+}
+
+@media (max-width: 768px) {
+  .chart-card__header {
+    flex-direction: column;
+  }
+
+  .chart {
+    height: min(v-bind('`${props.chartHeight ?? 300}px`'), 280px);
+  }
+}
 </style>
